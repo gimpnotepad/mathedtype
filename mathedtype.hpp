@@ -24,9 +24,11 @@
 #include <cstddef>
 #include <concepts>
 #include <variant>
+#include <string_view>
 
 // namespace mathedtype
 namespace mathedtype {
+    inline constexpr std::string_view version = "0.1";
     template<typename Number>
     concept IsANumber = std::totally_ordered<Number> && requires(Number a, Number b, Number& c){
         {a + b} -> std::convertible_to<Number>;
@@ -80,6 +82,24 @@ namespace mathedtype {
             ++c;
         }
         return c;
+    }
+
+    template<typename T>
+    [[nodiscard]] constexpr bool is_err(const AnyOrErr<T>& res) noexcept {
+        return std::holds_alternative<detail::err_t>(res);
+    }
+
+    template<typename T>
+    [[nodiscard]] constexpr T& get_val(AnyOrErr<T>& res) {
+        return std::get<T>(res);
+    }
+    template<typename T>
+    [[nodiscard]] constexpr const T& get_val(const AnyOrErr<T>& res) {
+        return std::get<T>(res);
+    }
+    template<typename T>
+    [[nodiscard]] constexpr T&& get_val(AnyOrErr<T>&& res) {
+        return std::get<T>(std::move(res));
     }
 }
 // end namespace mathedtype
