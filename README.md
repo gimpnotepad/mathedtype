@@ -6,13 +6,14 @@ It is under MIT or BSL-1.0 license.
 <img src="https://img.shields.io/badge/License-MIT_OR_BSL--1.0-green" alt="License: MIT OR BSL-1.0" />
 
 # How it works, example for umodulo
-In C++, you have unsigned version of modulo (```%```), but what about unsigned modulo? 
+In C++, you have signed version of modulo (```%```), but what about unsigned modulo? 
 
 compare this:
 
-`auto signedver = -7 % 5; // -2`
-
-`auto unsignedver = mathedtype::get_val(mathedtype::umodulo(-7, 5)); // 3`
+```cpp
+auto signedver = -7 % 5; // -2
+auto unsignedver = mathedtype::get_val(mathedtype::umodulo(-7, 5)); // 3
+```
 
 I know that this code is soooooooo long, you should use `namespace mt = mathedtype;`
 
@@ -32,3 +33,9 @@ it returns 3.
 Also, i made for `boost::multiprecision::cpp_int` own `popcnt` :)
 
 Because `std::popcount` from `<bit>` doesn't support boost's numbers.
+
+What about errors? 
+```cpp
+mt::MT_Error
+```
+It is ```std::nullopt```,  but for mathedtype
