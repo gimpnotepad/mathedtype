@@ -40,7 +40,8 @@ mt::MT_Error
 ```
 It is ```std::nullopt```,  but for mathedtype
 
-you can catch it by this method:
+you can check it by this function:
 ```cpp
 bool haserr = mt::is_err(mt::umodulo(6,0)); // true
 ```
+How i built this? By ``std::variant``. You can see in [sources](mathedtype.hpp).
