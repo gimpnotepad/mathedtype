@@ -39,3 +39,8 @@ What about errors?
 mt::MT_Error
 ```
 It is ```std::nullopt```,  but for mathedtype
+
+you can catch it by this method:
+```cpp
+bool haserr = mt::is_err(mt::umodulo(6,0)); // true
+```
