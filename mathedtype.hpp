@@ -30,7 +30,7 @@
 
 // namespace mathedtype
 namespace mathedtype {
-    inline constexpr std::string_view version = "0.2a";
+    inline constexpr std::string_view version = "0.2b";
     template<typename Number>
     concept IsANumber = std::totally_ordered<Number> && requires(Number a, Number b, Number& c){
         {a + b} -> std::convertible_to<Number>;
@@ -38,7 +38,6 @@ namespace mathedtype {
         {a * b} -> std::convertible_to<Number>;
         {a / b} -> std::convertible_to<Number>;
         {a % b} -> std::convertible_to<Number>;
-        {-b} -> std::convertible_to<Number>;
         {a += b} -> std::same_as<Number&>;
         {a -= b} -> std::same_as<Number&>;
         { Number{c} };
@@ -52,7 +51,6 @@ namespace mathedtype {
         {a - b} -> std::convertible_to<Number>;
         {a * b} -> std::convertible_to<Number>;
         {a / b} -> std::convertible_to<Number>;
-        {-b} -> std::convertible_to<Number>;
         {a += b} -> std::same_as<Number&>;
         {a -= b} -> std::same_as<Number&>;
         { Number{c} };
@@ -73,6 +71,33 @@ namespace mathedtype {
     using NumOrErr = std::variant<num, mathedtype::detail::err_t>;
     template<typename any>
     using AnyOrErr = std::variant<any, mathedtype::detail::err_t>;
+
+    template<typename T>
+    [[nodiscard]] constexpr bool operator==(const AnyOrErr<T> a, const detail::err_t ) noexcept{
+        return std::holds_alternative<detail::err_t>(a);
+    }
+    template<typename T>
+    [[nodiscard]] constexpr bool operator!=(const AnyOrErr<T> a, const detail::err_t ) noexcept{
+        return !(std::holds_alternative<detail::err_t>(a));
+    }
+
+    template<typename T>
+    [[nodiscard]] constexpr bool is_err(const AnyOrErr<T>& res) noexcept {
+        return res == MT_Error;
+    } // redefined
+
+    template<typename T>
+    [[nodiscard]] constexpr T& get_val(AnyOrErr<T>& res) {
+        return std::get<T>(res);
+    }
+    template<typename T>
+    [[nodiscard]] constexpr const T& get_val(const AnyOrErr<T>& res) {
+        return std::get<T>(res);
+    }
+    template<typename T>
+    [[nodiscard]] constexpr T&& get_val(AnyOrErr<T>&& res) {
+        return std::get<T>(std::move(res));
+    }
 
     namespace math {
         template<mathedtype::IsANumber B>
@@ -108,24 +133,16 @@ namespace mathedtype {
             }
             return a / b; // but you can get inf! :) it's feature
         }
-    }
 
-    template<typename T>
-    [[nodiscard]] constexpr bool is_err(const AnyOrErr<T>& res) noexcept {
-        return std::holds_alternative<detail::err_t>(res);
-    }
-
-    template<typename T>
-    [[nodiscard]] constexpr T& get_val(AnyOrErr<T>& res) {
-        return std::get<T>(res);
-    }
-    template<typename T>
-    [[nodiscard]] constexpr const T& get_val(const AnyOrErr<T>& res) {
-        return std::get<T>(res);
-    }
-    template<typename T>
-    [[nodiscard]] constexpr T&& get_val(AnyOrErr<T>&& res) {
-        return std::get<T>(std::move(res));
+        template<mathedtype::IsANumber T>
+        [[nodiscard]] constexpr NumOrErr<T> factorial(T a){
+            if (a < T{0}) return mathedtype::MT_Error;
+            T res{1};
+            for (T i{2}; i <= a; ++i){
+                res*=i;
+            }
+            return res;
+        }
     }
 }
 // end namespace mathedtype
