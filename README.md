@@ -14,7 +14,7 @@ compare this:
 
 ```cpp
 auto signedver = -7 % 5; // -2
-auto unsignedver = mathedtype::get_val(mathedtype::umodulo(-7, 5)); // 3
+auto unsignedver = mathedtype::get_val(mathedtype::math::umodulo(-7, 5)); // 3
 ```
 
 I know that this code is soooooooo long, you should use `namespace mt = mathedtype;`
@@ -26,7 +26,7 @@ Here example:
 #include <iostream>
 namespace mt = mathedtype;
 int main() {
-  std::cout << mt::get_val(mt::umodulo(-7, 5)) << "\n";
+  std::cout << mt::math::get_val(mt::umodulo(-7, 5)) << "\n";
 }
 ```
 
@@ -44,6 +44,8 @@ It is ```std::nullopt```,  but for mathedtype
 
 you can check it by this function:
 ```cpp
-bool haserr = mt::is_err(mt::umodulo(6,0)); // true
+bool haserr = mt::is_err(mt::math::umodulo(6,0)); // true
 ```
 How i built this? By ``std::variant``. You can see in [sources](mathedtype.hpp).
+
+Other functions you can find [there](mathedtype.hpp).
