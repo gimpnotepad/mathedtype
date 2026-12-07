@@ -12,23 +12,25 @@
 #define MATHEDTYPE_HPP
 
 #if defined(_MSVC_LANG)
-    #if _MSVC_LANG < 202002L
-        #error "Sorry, but this library requires C++20+."
-    #endif
+#   if _MSVC_LANG < 202002L
+#       error "Sorry, but this library requires C++20+."
+#   endif
 #else 
-    #if !defined(__cplusplus) || (__cplusplus < 202002L)
-        #error "Sorry, but this library requires C++20+."
-    #endif
+#   if !defined(__cplusplus) || (__cplusplus < 202002L)
+#       error "Sorry, but this library requires C++20+."
+#   endif
 #endif
 
 #include <cstddef>
 #include <concepts>
 #include <variant>
 #include <string_view>
+#include <utility>
+#include <limits>
 
 // namespace mathedtype
 namespace mathedtype {
-    inline constexpr std::string_view version = "0.1";
+    inline constexpr std::string_view version = "0.2a";
     template<typename Number>
     concept IsANumber = std::totally_ordered<Number> && requires(Number a, Number b, Number& c){
         {a + b} -> std::convertible_to<Number>;
@@ -44,14 +46,25 @@ namespace mathedtype {
         {a & b} -> std::convertible_to<Number>;
         {a | b} -> std::convertible_to<Number>;
     };
+    template<typename Number>
+    concept IsAFNumber = std::totally_ordered<Number> && requires(Number a, Number b, Number& c){
+        {a + b} -> std::convertible_to<Number>;
+        {a - b} -> std::convertible_to<Number>;
+        {a * b} -> std::convertible_to<Number>;
+        {a / b} -> std::convertible_to<Number>;
+        {-b} -> std::convertible_to<Number>;
+        {a += b} -> std::same_as<Number&>;
+        {a -= b} -> std::same_as<Number&>;
+        { Number{c} };
+    };
 
     namespace detail {
-    struct err_t {
-        struct tag_detail {
-            explicit tag_detail() = default;
+        struct err_t {
+            struct tag_detail {
+                explicit tag_detail() = default;
+            };
+            constexpr explicit err_t(tag_detail) noexcept {}
         };
-        constexpr explicit err_t(tag_detail) noexcept {}
-    };
     }
 
     inline constexpr detail::err_t MT_Error{detail::err_t::tag_detail{}};
@@ -61,27 +74,40 @@ namespace mathedtype {
     template<typename any>
     using AnyOrErr = std::variant<any, mathedtype::detail::err_t>;
 
-    template<mathedtype::IsANumber B>
-    [[nodiscard]] constexpr NumOrErr<B> umodulo(const B& a, const B& b){
-        if (b == B{0}) return MT_Error;
-        B c = a % b;
-        if constexpr (!std::unsigned_integral<B>)
-            if(c < B{0})
-                c += (b < B{0}) ? -b : b;
-        return c;
-    }
+    namespace math {
+        template<mathedtype::IsANumber B>
+        [[nodiscard]] constexpr NumOrErr<B> umodulo(const B& a, const B& b){
+            if (b == B{0}) return MT_Error;
+            B c = a % b;
+            if constexpr (!std::unsigned_integral<B>)
+                if(c < B{0})
+                    c += (b < B{0}) ? -b : b;
+            return c;
+        }
 
-    template<mathedtype::IsANumber B>
-    [[nodiscard]] constexpr AnyOrErr<std::size_t> popcnt(B a) {
-        if constexpr (!std::unsigned_integral<B>) {
-            if (a<B{0}) return MT_Error;
+        template<mathedtype::IsANumber B>
+        [[nodiscard]] constexpr AnyOrErr<std::size_t> popcnt(B a) {
+            if constexpr (!std::unsigned_integral<B>) {
+                if (a<B{0}) return MT_Error;
+            }
+            std::size_t c = 0;
+            while(a != B{0}){
+               a &= (a - B{1});
+               ++c;
+            }
+            return c;
         }
-        std::size_t c = 0;
-        while(a != B{0}){
-            a &= (a - B{1});
-            ++c;
+
+        template<mathedtype::IsAFNumber B>
+        [[nodiscard]] constexpr AnyOrErr<B> safe_div(const B& a, const B& b){
+            if constexpr (std::integral<B> || (B{1} / B{2} == 0)) {
+                if (b == B{0}) return MT_Error;
+                if constexpr (std::signed_integral<B>) {
+                    if (a == std::numeric_limits<B>::lowest() && b == B{-1}) return MT_Error; // -2147483648 / -1 = #UB, Because in int, 2147483648 is too much.
+                }
+            }
+            return a / b; // but you can get inf! :) it's feature
         }
-        return c;
     }
 
     template<typename T>
