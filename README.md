@@ -26,7 +26,7 @@ Here example:
 #include <iostream>
 namespace mt = mathedtype;
 int main() {
-  std::cout << mt::math::get_val(mt::umodulo(-7, 5)) << "\n";
+  std::cout << mt::get_val(mt::math::umodulo(-7, 5)) << "\n";
 }
 ```
 
