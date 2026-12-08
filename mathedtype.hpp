@@ -30,7 +30,7 @@
 
 // namespace mathedtype
 namespace mathedtype {
-    inline constexpr std::string_view version = "0.2b";
+    inline constexpr std::string_view version = "0.2c";
     template<typename Number>
     concept IsANumber = std::totally_ordered<Number> && requires(Number a, Number b, Number& c){
         {a + b} -> std::convertible_to<Number>;
@@ -56,36 +56,35 @@ namespace mathedtype {
         { Number{c} };
     };
 
-    namespace detail {
+    namespace types {
         struct err_t {
-            struct tag_detail {
-                explicit tag_detail() = default;
+            struct tag_types {
+                explicit tag_types() = default;
             };
-            constexpr explicit err_t(tag_detail) noexcept {}
+            constexpr explicit err_t(tag_types) noexcept {}
         };
     }
 
-    inline constexpr detail::err_t MT_Error{detail::err_t::tag_detail{}};
+    inline constexpr types::err_t MT_Error{types::err_t::tag_types{}};
 
     template<mathedtype::IsANumber num>
-    using NumOrErr = std::variant<num, mathedtype::detail::err_t>;
+    using NumOrErr = std::variant<num, mathedtype::types::err_t>;
     template<typename any>
-    using AnyOrErr = std::variant<any, mathedtype::detail::err_t>;
+    using AnyOrErr = std::variant<any, mathedtype::types::err_t>;
 
     template<typename T>
-    [[nodiscard]] constexpr bool operator==(const AnyOrErr<T> a, const detail::err_t ) noexcept{
-        return std::holds_alternative<detail::err_t>(a);
+    [[nodiscard]] constexpr bool operator==(const AnyOrErr<T> a, const types::err_t ) noexcept{
+        return std::holds_alternative<types::err_t>(a);
     }
     template<typename T>
-    [[nodiscard]] constexpr bool operator!=(const AnyOrErr<T> a, const detail::err_t ) noexcept{
-        return !(std::holds_alternative<detail::err_t>(a));
+    [[nodiscard]] constexpr bool operator!=(const AnyOrErr<T> a, const types::err_t ) noexcept{
+        return !(std::holds_alternative<types::err_t>(a));
     }
 
     template<typename T>
     [[nodiscard]] constexpr bool is_err(const AnyOrErr<T>& res) noexcept {
         return res == MT_Error;
     } // redefined
-
     template<typename T>
     [[nodiscard]] constexpr T& get_val(AnyOrErr<T>& res) {
         return std::get<T>(res);
@@ -98,28 +97,30 @@ namespace mathedtype {
     [[nodiscard]] constexpr T&& get_val(AnyOrErr<T>&& res) {
         return std::get<T>(std::move(res));
     }
+    template<typename T>
+    [[nodiscard]] constexpr T& get_val_or(const AnyOrErr<T>& res, const T& val){
+        if (is_err(res)) return val;
+        else return std::get<T>(res);
+    }
+    template<typename T>
+    [[nodiscard]] constexpr T& get_val_or(AnyOrErr<T>& res, T& val){
+        if (is_err(res)) return val;
+        else return std::get<T>(res);
+    }
+    template<typename T>
+    [[nodiscard]] constexpr T&& get_val_or(AnyOrErr<T>&& res, T&& val){
+        if (is_err(res)) return val;
+        else return std::get<T>(std::move(res));
+    }
 
     namespace math {
         template<mathedtype::IsANumber B>
         [[nodiscard]] constexpr NumOrErr<B> umodulo(const B& a, const B& b){
             if (b == B{0}) return MT_Error;
             B c = a % b;
-            if constexpr (!std::unsigned_integral<B>)
+            if constexpr (std::numeric_limits<B>::max() != B{-1})
                 if(c < B{0})
-                    c += (b < B{0}) ? -b : b;
-            return c;
-        }
-
-        template<mathedtype::IsANumber B>
-        [[nodiscard]] constexpr AnyOrErr<std::size_t> popcnt(B a) {
-            if constexpr (!std::unsigned_integral<B>) {
-                if (a<B{0}) return MT_Error;
-            }
-            std::size_t c = 0;
-            while(a != B{0}){
-               a &= (a - B{1});
-               ++c;
-            }
+                    (b < B{0}) ? c+=b : c-=b;
             return c;
         }
 
@@ -127,7 +128,7 @@ namespace mathedtype {
         [[nodiscard]] constexpr AnyOrErr<B> safe_div(const B& a, const B& b){
             if constexpr (std::integral<B> || (B{1} / B{2} == 0)) {
                 if (b == B{0}) return MT_Error;
-                if constexpr (std::signed_integral<B>) {
+                if constexpr (std::numeric_limits<B>::max() != B{-1}) {
                     if (a == std::numeric_limits<B>::lowest() && b == B{-1}) return MT_Error; // -2147483648 / -1 = #UB, Because in int, 2147483648 is too much.
                 }
             }
@@ -142,6 +143,64 @@ namespace mathedtype {
                 res*=i;
             }
             return res;
+        }
+        template<mathedtype::IsANumber T>
+        [[nodiscard]] constexpr NumOrErr<T> fib(T a){
+            if (a < T{0}) return mathedtype::MT_Error;
+            if (a == T{1}) return T{1};
+            if (a == T{0}) return T{0};
+            T c = 0, d = 1;
+            for (int i = 2; i <= a; ++i){
+                T next = c + d;
+                c = d;
+                d = next;
+            }
+            return d;
+        }
+        template<mathedtype::IsANumber B>
+        [[nodiscard]] constexpr B gcd(B a, B b){
+            if (b == B{0}) return -1;
+            if (std::numeric_limits<B>::max() != B{-1}) {
+                if (a == std::numeric_limits<B>::lowest() || b == std::numeric_limits<B>::lowest()) return -1;
+            }
+            if (a < B{0}) a = -a;
+            if (b < B{0}) b = -b;
+            while (b != B{0}){
+                B t = b;
+                b = a % b;
+                a = t;
+            }
+            return a;
+        }
+        template<mathedtype::IsANumber B>
+        [[nodiscard]] constexpr B lcm(B a, B b){
+            return (a / gcd(a,b)) * b;
+        }
+    }
+    namespace bit {
+        template<mathedtype::IsANumber B>
+        [[nodiscard]] constexpr AnyOrErr<std::size_t> popcnt(B a) {
+            if constexpr (std::numeric_limits<B>::max() != B{-1}) {
+                if (a<B{0}) return MT_Error;
+            }
+            std::size_t c = 0;
+            while(a != B{0}){
+               a &= (a - B{1});
+               ++c;
+            }
+            return c;
+        }
+        template<mathedtype::IsANumber B>
+        [[nodiscard]] constexpr AnyOrErr<std::size_t> bit_width(B a) {
+            if constexpr (std::numeric_limits<B>::max() != B{-1}) {
+                if (a<B{0}) return MT_Error;
+            }
+            std::size_t c = 0;
+            while(a != B{0}){
+               a >>= 1;
+               ++c;
+            }
+            return c;
         }
     }
 }
