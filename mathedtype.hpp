@@ -23,6 +23,7 @@
 
 #include <cstddef>
 #include <concepts>
+#include <type_traits>
 #include <variant>
 #include <string_view>
 #include <utility>
@@ -30,7 +31,6 @@
 
 // namespace mathedtype
 namespace mathedtype {
-    inline constexpr std::string_view version = "0.2c";
     template<typename Number>
     concept IsANumber = std::totally_ordered<Number> && requires(Number a, Number b, Number& c){
         {a + b} -> std::convertible_to<Number>;
@@ -98,7 +98,7 @@ namespace mathedtype {
         return std::get<T>(std::move(res));
     }
     template<typename T>
-    [[nodiscard]] constexpr T& get_val_or(const AnyOrErr<T>& res, const T& val){
+    [[nodiscard]] constexpr const T& get_val_or(const AnyOrErr<T>& res, const T& val){
         if (is_err(res)) return val;
         else return std::get<T>(res);
     }
@@ -108,7 +108,7 @@ namespace mathedtype {
         else return std::get<T>(res);
     }
     template<typename T>
-    [[nodiscard]] constexpr T&& get_val_or(AnyOrErr<T>&& res, T&& val){
+    [[nodiscard]] constexpr T get_val_or(AnyOrErr<T>&& res, T&& val){
         if (is_err(res)) return val;
         else return std::get<T>(std::move(res));
     }
@@ -150,7 +150,7 @@ namespace mathedtype {
             if (a == T{1}) return T{1};
             if (a == T{0}) return T{0};
             T c = 0, d = 1;
-            for (int i = 2; i <= a; ++i){
+            for (T i = 2; i <= a; ++i){
                 T next = c + d;
                 c = d;
                 d = next;
@@ -159,9 +159,9 @@ namespace mathedtype {
         }
         template<mathedtype::IsANumber B>
         [[nodiscard]] constexpr B gcd(B a, B b){
-            if (b == B{0}) return -1;
+            if (b == B{0}) return 0;
             if (std::numeric_limits<B>::max() != B{-1}) {
-                if (a == std::numeric_limits<B>::lowest() || b == std::numeric_limits<B>::lowest()) return -1;
+                if (a == std::numeric_limits<B>::lowest() || b == std::numeric_limits<B>::lowest()) return 0;
             }
             if (a < B{0}) a = -a;
             if (b < B{0}) b = -b;
@@ -174,7 +174,9 @@ namespace mathedtype {
         }
         template<mathedtype::IsANumber B>
         [[nodiscard]] constexpr B lcm(B a, B b){
-            return (a / gcd(a,b)) * b;
+            B g = gcd(a,b);
+            if (g == B{0}) return B{0};
+            return (a / g) * b;
         }
     }
     namespace bit {
@@ -203,6 +205,27 @@ namespace mathedtype {
             return c;
         }
     }
+    namespace ver {
+        inline constexpr struct alpha_t {struct _ {explicit constexpr _() = default;}; explicit constexpr alpha_t(_,_) {}} alpha{alpha_t::_{},alpha_t::_{}};
+        inline constexpr struct beta_t {struct _ {explicit constexpr _() = default;}; explicit constexpr beta_t(_,_) {}} beta{beta_t::_{},beta_t::_{}};
+        inline constexpr struct release_t {struct _ {explicit constexpr _() = default;}; explicit constexpr release_t(_,_) {}} release{release_t::_{},release_t::_{}};
+        template<typename T>
+        concept alpha_ver = std::same_as<std::remove_cvref_t<T>,alpha_t>;
+        template<typename T>
+        concept beta_ver = std::same_as<std::remove_cvref_t<T>,beta_t>;
+        template<typename T>
+        concept release_ver = std::same_as<std::remove_cvref_t<T>,release_t>;
+        template<typename T>
+        concept is_ver = alpha_ver<T> || beta_ver<T> || release_ver<T>;
+        template <mathedtype::IsANumber NUM, is_ver VER>
+        struct version_t {
+            NUM major;
+            NUM minor;
+            [[no_unique_address]] VER version;
+            std::string_view strver;
+        };
+    }
+    inline constexpr ver::version_t version{0,3,ver::release,"0.3"};
 }
 // end namespace mathedtype
 
