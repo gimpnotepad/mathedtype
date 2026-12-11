@@ -120,7 +120,7 @@ namespace mathedtype {
             B c = a % b;
             if constexpr (std::numeric_limits<B>::max() != B{-1})
                 if(c < B{0})
-                    (b < B{0}) ? c+=b : c-=b;
+                    (b < B{0}) ? c-=b : c+=b;
             return c;
         }
 
